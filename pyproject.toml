@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "envledger"
+version = "0.1.1"
+description = "Privacy-aware, reproducible developer environment fingerprints and drift checks"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { file = "LICENSE" }
+authors = [{ name = "EnvLedger contributors" }]
+keywords = ["environment", "diagnostics", "reproducibility", "privacy", "windows"]
+classifiers = ["Development Status :: 3 - Alpha", "Environment :: Console", "Operating System :: Microsoft :: Windows", "Programming Language :: Python :: 3", "Topic :: System :: Monitoring"]
+dependencies = []
+
+[project.scripts]
+envledger = "envledger.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+[tool.setuptools.packages.find]
+where = ["src"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
