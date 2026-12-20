@@ -20,7 +20,7 @@ $ledger = ".\.venv\Scripts\envledger.exe"
 ```
 
 - `capture` 将 JSON 输出到终端，设置 `--out` 可同时写入文件。加 `--markdown` 只改变终端格式，文件仍是 JSON。
-- `diff BASE CURRENT` 比较两份已有快照，不执行版本探测；忽略生成时间、指纹和浮动的剩余空间。
+- `diff BASE CURRENT` 比较两份已有快照，不执行版本探测；忽略生成时间、指纹和浮动的剩余空间。`diff` 和 `doctor` 可加 `--markdown` 将终端报告格式化为 Markdown；`doctor --json` 显式选择 JSON，`--out` 始终写 JSON。
 - `doctor BASELINE` 采集当前环境后与基线比较。默认沿用基线的隐私模式，也可用 `--privacy` 覆盖。切换模式本身也可能产生差异。
 - `diff` 和 `doctor` 返回 `0` 表示一致，`1` 表示有差异，`2` 表示输入或参数无效。`--out` 必须与所有输入文件不同。
 

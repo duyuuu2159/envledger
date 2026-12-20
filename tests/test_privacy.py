@@ -120,6 +120,15 @@ class CliPrivacyTests(unittest.TestCase):
         self.assertRegex(result["baseline"], r"^<path:[0-9a-f]{16}>$")
         self.assertNotIn("Hidden Person", stdout)
 
+    def test_doctor_markdown_stdout_keeps_json_report_file(self):
+        output = self.root / "reports" / "doctor.json"
+        with patch("envledger.cli.capture", return_value=self.snapshot):
+            status, stdout, stderr = self.invoke("doctor", self.first, "--markdown", "--out", output)
+        self.assertEqual((status, stderr), (0, ""))
+        self.assertIn("# EnvLedger drift report", stdout)
+        self.assertNotIn("Hidden Person", stdout)
+        self.assertTrue(json.loads(output.read_text(encoding="utf-8"))["compatible"])
+
     def test_doctor_explicit_override_takes_priority_and_reports_drift(self):
         current = dict(self.snapshot, privacy={"mode": "default"})
         with patch("envledger.cli.capture", return_value=current) as mocked:

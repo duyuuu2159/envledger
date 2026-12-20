@@ -1,12 +1,14 @@
 from __future__ import annotations
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
-from envledger.core import capture, canonical_json, diff_snapshots, run_command
+from envledger.core import capture, canonical_json, diff_snapshots, markdown_diff_report, run_command
 from envledger.cli import run
 
 class FakeRunner:
@@ -36,9 +38,42 @@ class CoreTests(unittest.TestCase):
         self.assertNotRegex(json.dumps(snap), r'[A-Z]:\\\\')
         self.assertIn('<redacted>', snap['path']['environment_names'])
         self.assertEqual(len(snap['path']['entries']),1)
-    def test_cli_diff_exit_codes(self):
+    def test_markdown_diff_report_escapes_code_span_delimiters(self):
+        baseline = {'schema': 1, 'label|`': 'old`value'}
+        current = {'schema': 1, 'label|`': 'new\nvalue'}
+        result = diff_snapshots(baseline, current)
+        report = markdown_diff_report(result)
+        self.assertIn('# EnvLedger drift report', report)
+        self.assertIn('Baseline: ``"old`value"``', report)
+        self.assertIn('Current: `"new\\nvalue"`', report)
+
+    def test_markdown_diff_report_describes_clean_snapshots(self):
+        report = markdown_diff_report(diff_snapshots({'schema': 1, 'x': 1}, {'schema': 1, 'x': 1}))
+        self.assertIn('- Compatible: yes', report)
+        self.assertIn('No snapshot differences found.', report)
+
+    def test_cli_diff_markdown_keeps_drift_exit_code_and_json_file(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp); (root/'a.json').write_text(json.dumps({'schema':1,'x':1}),encoding='utf-8'); (root/'b.json').write_text(json.dumps({'schema':1,'x':2}),encoding='utf-8')
-            self.assertEqual(run(['diff',str(root/'a.json'),str(root/'b.json')]),1)
+            root = Path(tmp)
+            baseline = root / 'a.json'
+            current = root / 'b.json'
+            report = root / 'report.json'
+            baseline.write_text(json.dumps({'schema': 1, 'x': 1}), encoding='utf-8')
+            current.write_text(json.dumps({'schema': 1, 'x': 2}), encoding='utf-8')
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                status = run([
+                    'diff', str(baseline), str(current), '--markdown', '--out', str(report)
+                ])
+            self.assertEqual(status, 1)
+            self.assertIn('### Changed: `"x"`', stdout.getvalue())
+            self.assertEqual(json.loads(report.read_text(encoding='utf-8'))['change_count'], 1)
+
+            current.write_text(json.dumps({'schema': 1, 'x': 1}), encoding='utf-8')
+            clean_stdout = io.StringIO()
+            with redirect_stdout(clean_stdout):
+                clean_status = run(['diff', str(baseline), str(current), '--markdown'])
+            self.assertEqual(clean_status, 0)
+            self.assertIn('No snapshot differences found.', clean_stdout.getvalue())
 
 if __name__=='__main__': unittest.main()

@@ -21,7 +21,7 @@ $ledger = ".\.venv\Scripts\envledger.exe"
 ```
 
 - `capture` writes JSON to stdout and optionally `--out`. Add `--markdown` to format stdout as Markdown while retaining JSON on disk.
-- `diff BASE CURRENT` compares two saved snapshots without running version probes. It ignores timestamps, fingerprints and fluctuating free space.
+- `diff BASE CURRENT` compares two saved snapshots without running version probes. It ignores timestamps, fingerprints and fluctuating free space. Add `--markdown` to `diff` or `doctor` for readable Markdown on stdout; `doctor --json` selects JSON explicitly, and `--out` always writes JSON.
 - `doctor BASELINE` captures the current environment and compares it with the baseline. It inherits the baseline privacy mode unless you pass `--privacy`. Switching modes can itself cause drift.
 - `diff` and `doctor` exit `0` for a match, `1` for drift and `2` for invalid snapshots or arguments. If you pass `--out`, use a different file from every input snapshot.
 
