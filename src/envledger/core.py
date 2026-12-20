@@ -229,3 +229,41 @@ def markdown_report(snapshot: Mapping[str, Any]) -> str:
         lines.append(f"| {item.get('name')} | {item.get('available')} | {item.get('version') or ''} | {item.get('error') or ''} |")
     lines += ["", "## PATH", "", *[f"- `{entry}`" for entry in snapshot.get("path", {}).get("entries", [])]]
     return "\n".join(lines) + "\n"
+
+
+def _markdown_code(value: Any) -> str:
+    rendered = json.dumps(value, ensure_ascii=False, sort_keys=True)
+    longest = max((len(run) for run in re.findall(r"`+", rendered)), default=0)
+    fence = "`" * (longest + 1)
+    return f"{fence}{rendered}{fence}"
+
+
+def markdown_diff_report(result: Mapping[str, Any]) -> str:
+    changes = result.get("changes", [])
+    lines = [
+        "# EnvLedger drift report",
+        "",
+        f"- Compatible: {'yes' if result.get('compatible') else 'no'}",
+        f"- Changes: {result.get('change_count', len(changes))}",
+    ]
+    if "baseline" in result:
+        lines.append(
+            f"- Baseline: {_markdown_code(result['baseline'])}"
+        )
+    if "current_fingerprint" in result:
+        lines.append(
+            f"- Current fingerprint: {_markdown_code(result['current_fingerprint'])}"
+        )
+    if not changes:
+        lines += ["", "No snapshot differences found."]
+    else:
+        lines += ["", "## Changes"]
+        for change in changes:
+            kind = str(change.get("kind", "unknown")).capitalize()
+            path = _markdown_code(change.get("path", ""))
+            lines += ["", f"### {kind}: {path}"]
+            if "baseline" in change:
+                lines.append(f"- Baseline: {_markdown_code(change['baseline'])}")
+            if "current" in change:
+                lines.append(f"- Current: {_markdown_code(change['current'])}")
+    return "\n".join(lines) + "\n"

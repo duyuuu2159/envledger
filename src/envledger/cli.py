@@ -8,7 +8,15 @@ from tempfile import NamedTemporaryFile
 from pathlib import Path
 from typing import Any
 
-from .core import LedgerError, _privacy_path, capture, diff_snapshots, load_snapshot, markdown_report
+from .core import (
+    LedgerError,
+    _privacy_path,
+    capture,
+    diff_snapshots,
+    load_snapshot,
+    markdown_diff_report,
+    markdown_report,
+)
 
 
 def _write_json(path: Path, value: Any) -> None:
@@ -55,12 +63,15 @@ def build_parser() -> argparse.ArgumentParser:
     diff.add_argument("baseline", type=Path)
     diff.add_argument("current", type=Path)
     diff.add_argument("--out", type=Path)
+    diff.add_argument("--markdown", action="store_true", help="format stdout as Markdown (report files remain JSON)")
     doctor = sub.add_parser("doctor", help="capture current state and fail if it drifts from baseline")
     doctor.add_argument("baseline", type=Path)
     doctor.add_argument("--privacy", choices=["default", "strict"], default=None,
                         help="override baseline privacy mode; omitted means inherit it")
     doctor.add_argument("--out", type=Path)
-    doctor.add_argument("--json", action="store_true")
+    doctor_format = doctor.add_mutually_exclusive_group()
+    doctor_format.add_argument("--json", action="store_true", help="format stdout as JSON (the default)")
+    doctor_format.add_argument("--markdown", action="store_true", help="format stdout as Markdown (report files remain JSON)")
     return parser
 
 
@@ -78,7 +89,10 @@ def run(argv: list[str] | None = None) -> int:
             result = diff_snapshots(load_snapshot(args.baseline), load_snapshot(args.current))
             if args.out:
                 _write_json(args.out, result)
-            _emit(result, True)
+            if args.markdown:
+                print(markdown_diff_report(result), end="")
+            else:
+                _emit(result, True)
             return 0 if result["compatible"] else 1
         if args.command == "doctor":
             baseline = load_snapshot(args.baseline)
@@ -94,7 +108,10 @@ def run(argv: list[str] | None = None) -> int:
             result["current_fingerprint"] = current["fingerprint"]
             if args.out:
                 _write_json(args.out, result)
-            _emit(result, True)
+            if args.markdown:
+                print(markdown_diff_report(result), end="")
+            else:
+                _emit(result, True)
             return 0 if result["compatible"] else 1
     except (LedgerError, OSError, UnicodeError) as exc:
         print(f"envledger: error: {exc}", file=sys.stderr)

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add Markdown output for `diff` and `doctor`; `--out` remains JSON.
+
 ## 0.1.1
 
 - Strict snapshots retain recognized version numbers, not arbitrary tool output.
