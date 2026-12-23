@@ -221,11 +221,73 @@ def diff_snapshots(base: Mapping[str, Any], current: Mapping[str, Any]) -> dict[
     return {"schema": SCHEMA, "compatible": not changes, "change_count": len(changes), "changes": changes}
 
 
-def markdown_report(snapshot: Mapping[str, Any]) -> str:
+def _md_cell(value: Any) -> str:
+    return (str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("|", r"\|").replace("\r", "").replace("\n", "<br>"))
+
+
+def markdown_report(snapshot: Mapping[str, Any], *, lang: str = "en") -> str:
     tools = snapshot.get("tools", [])
+    if lang in ("zh", "zh-CN"):
+        mode = snapshot.get("privacy", {}).get("mode", "未知")
+        lines = ["# EnvLedger 环境快照", "", f"- 指纹：`{snapshot.get('fingerprint', '')}`",
+                 f"- 隐私模式：`{mode}`", "", "## 工具", "", "| 工具 | 是否可用 | 版本 | 错误 |", "|---|---:|---|---|"]
+        for item in tools:
+            fields = [item.get("name", ""), "是" if item.get("available") else "否",
+                      item.get("version") or "", item.get("error") or ""]
+            lines.append("| " + " | ".join(map(_md_cell, fields)) + " |")
+        lines += ["", "## PATH", "", *[f"- {_md_cell(entry)}" for entry in snapshot.get("path", {}).get("entries", [])]]
+        return "\n".join(lines) + "\n"
     lines = ["# EnvLedger snapshot", "", f"- Fingerprint: `{snapshot.get('fingerprint', '')}`",
              f"- Privacy: `{snapshot.get('privacy', {}).get('mode', 'unknown')}`", "", "## Tools", "", "| Tool | Available | Version | Error |", "|---|---:|---|---|"]
     for item in tools:
         lines.append(f"| {item.get('name')} | {item.get('available')} | {item.get('version') or ''} | {item.get('error') or ''} |")
     lines += ["", "## PATH", "", *[f"- `{entry}`" for entry in snapshot.get("path", {}).get("entries", [])]]
+    return "\n".join(lines) + "\n"
+
+
+def markdown_diff_report(result: Mapping[str, Any], *, lang: str = "en") -> str:
+    """Render a snapshot comparison as a paste-ready Markdown table."""
+    def cell(value: Any) -> str:
+        if value is None:
+            return "null"
+        if isinstance(value, (dict, list)):
+            value = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        elif isinstance(value, bool):
+            value = str(value).lower()
+        else:
+            value = str(value)
+        return _md_cell(value)
+
+    changes = result.get("changes", [])
+    compatible = bool(result.get("compatible", False))
+    zh = lang in ("zh", "zh-CN")
+    lines = [
+        "# EnvLedger 环境对比", "",
+        f"- 结果：**{'环境一致' if compatible else '检测到差异'}**",
+        f"- 变更字段：**{len(changes)}**", "",
+    ] if zh else [
+        "# EnvLedger environment comparison",
+        "",
+        f"- Result: **{'compatible' if compatible else 'drift detected'}**",
+        f"- Changed fields: **{len(changes)}**",
+        "",
+    ]
+    if not changes:
+        lines.append("影响指纹的字段没有变化。" if zh else "No fingerprint-relevant fields differ.")
+    else:
+        lines.extend([
+            "| 字段 | 变化 | 基线 | 当前 |" if zh else "| Field | Change | Baseline | Current |",
+            "|---|---|---|---|",
+        ])
+        for change in changes:
+            kind = change.get("kind", "changed")
+            if zh:
+                kind = {"changed": "已变更", "added": "新增", "removed": "移除"}.get(kind, kind)
+            baseline = change["baseline"] if "baseline" in change else "—"
+            current = change["current"] if "current" in change else "—"
+            lines.append(
+                f"| {cell(change.get('path', ''))} | {cell(kind)} | "
+                f"{cell(baseline)} | {cell(current)} |"
+            )
     return "\n".join(lines) + "\n"

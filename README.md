@@ -8,6 +8,8 @@ EnvLedger is a Python CLI with no runtime dependencies. It compares developer-to
 
 ## Quick start
 
+Use `envledger diff old.json new.json --markdown --lang zh` for Chinese tables. The language flag also works for capture and doctor. JSON files and exit codes are unchanged.
+
 Use Python 3.12+ in a trusted checkout and a trusted environment. These examples use PowerShell; the virtual environment does not need to be activated.
 
 ```powershell
@@ -18,12 +20,15 @@ $ledger = ".\.venv\Scripts\envledger.exe"
 & $ledger doctor baseline.json
 & $ledger capture --privacy strict --out current.json
 & $ledger diff baseline.json current.json
+& $ledger diff baseline.json current.json --markdown
+& $ledger doctor baseline.json --markdown --out doctor-report.json
 ```
 
 - `capture` writes JSON to stdout and optionally `--out`. Add `--markdown` to format stdout as Markdown while retaining JSON on disk.
-- `diff BASE CURRENT` compares two saved snapshots without running version probes. It ignores timestamps, fingerprints and fluctuating free space.
-- `doctor BASELINE` captures the current environment and compares it with the baseline. It inherits the baseline privacy mode unless you pass `--privacy`. Switching modes can itself cause drift.
+- `diff BASE CURRENT` compares two saved snapshots without running version probes. It ignores timestamps, fingerprints and fluctuating free space. Add `--markdown` for a paste-ready change table.
+- `doctor BASELINE` captures the current environment and compares it with the baseline. It inherits the baseline privacy mode unless you pass `--privacy`. Switching modes can itself cause drift. Add `--markdown` for a paste-ready change table; `--json` explicitly selects the default JSON output.
 - `diff` and `doctor` exit `0` for a match, `1` for drift and `2` for invalid snapshots or arguments. If you pass `--out`, use a different file from every input snapshot.
+- `--markdown` changes terminal output only. A report written with `--out` remains JSON, so it can still be consumed by scripts.
 
 When upgrading from 0.1.0, recapture baselines: strict formatting changed and free
 space no longer enters the fingerprint. Report files are replaced atomically.

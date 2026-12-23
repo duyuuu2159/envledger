@@ -7,6 +7,8 @@ EnvLedger 是零运行时依赖的 Python 命令行工具。它比较开发工�
 
 ## 快速开始
 
+**中文报告。** 执行 `envledger diff old.json new.json --markdown --lang zh`，按字段查看基线与当前值。新增或移除字段的缺失一侧用「—」，原始空值仍显示 `null`。环境有差异时退出 1。相同的语言选项也适用于 `capture`、`doctor`；`--out` 保存的仍是 JSON。
+
 请在可信的工作目录和环境中使用 Python 3.12 或更高版本。下列 PowerShell 命令无需激活虚拟环境：
 
 ```powershell
@@ -17,12 +19,15 @@ $ledger = ".\.venv\Scripts\envledger.exe"
 & $ledger doctor baseline.json
 & $ledger capture --privacy strict --out current.json
 & $ledger diff baseline.json current.json
+& $ledger diff baseline.json current.json --markdown
+& $ledger doctor baseline.json --markdown --out doctor-report.json
 ```
 
 - `capture` 将 JSON 输出到终端，设置 `--out` 可同时写入文件。加 `--markdown` 只改变终端格式，文件仍是 JSON。
-- `diff BASE CURRENT` 比较两份已有快照，不执行版本探测；忽略生成时间、指纹和浮动的剩余空间。
-- `doctor BASELINE` 采集当前环境后与基线比较。默认沿用基线的隐私模式，也可用 `--privacy` 覆盖。切换模式本身也可能产生差异。
+- `diff BASE CURRENT` 比较两份已有快照，不执行版本探测；忽略生成时间、指纹和浮动的剩余空间。加 `--markdown` 可生成适合粘贴到 PR/Issue 的变更表。
+- `doctor BASELINE` 采集当前环境后与基线比较。默认沿用基线的隐私模式，也可用 `--privacy` 覆盖。切换模式本身也可能产生差异。加 `--markdown` 可输出变更表；`--json` 显式选择默认的 JSON 格式。
 - `diff` 和 `doctor` 返回 `0` 表示一致，`1` 表示有差异，`2` 表示输入或参数无效。`--out` 必须与所有输入文件不同。
+- `--markdown` 只影响终端显示；通过 `--out` 保存的报告仍是 JSON，可继续交给脚本处理。
 
 ## 信任边界和隐私
 
