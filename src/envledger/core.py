@@ -135,7 +135,9 @@ def capture(*, privacy: str = "default", runner: Callable[..., subprocess.Comple
     env_names = sorted(os.environ.keys(), key=str.casefold)
     path_entries = []
     seen: set[str] = set()
-    for raw in os.environ.get("PATH", "").split(os.pathsep):
+    raw_path = os.environ.get("PATH", "")
+    separator = ";" if os.pathsep != ";" and ";" in raw_path else os.pathsep
+    for raw in raw_path.split(separator):
         if not raw:
             continue
         normalized = os.path.normcase(os.path.abspath(os.path.expandvars(raw)))
