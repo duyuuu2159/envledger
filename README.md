@@ -1,3 +1,5 @@
+> **Development has moved.** [Open the maintained project](https://github.com/duyuuu2159/opensource-lab/tree/main/kits/envledger). This repository preserves the original versions and history.
+
 # EnvLedger
 
 **Capture “works on my machine” as a privacy-aware, diffable environment fingerprint.**

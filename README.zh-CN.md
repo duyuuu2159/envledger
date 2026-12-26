@@ -1,3 +1,5 @@
+> **维护地址已变更。** [查看新版源码和文档](https://github.com/duyuuu2159/opensource-lab/blob/main/kits/envledger/README.zh-CN.md) · 本仓库保留原有版本与提交记录。
+
 # EnvLedger（开发环境指纹与漂移检查）
 
 EnvLedger 是零运行时依赖的 Python 命令行工具。它比较开发工具版本、归一化的 PATH、配置文件是否存在和磁盘容量，帮助定位环境差异，也可用于 CI 漂移检查。
